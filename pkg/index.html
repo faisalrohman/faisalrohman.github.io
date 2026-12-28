@@ -143,7 +143,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm md:text-base font-bold tracking-tight leading-tight truncate">Aplikasi PKG MTs NU TBS Kudus 2026</h1>
-          <p class="text-[11px] text-emerald-200 truncate">Multi-Sheet Excel (14 Indikator / Maks 56) → PDF 4 Halaman A4 Presisi</p>
+          <p class="text-[11px] text-emerald-200 truncate">Multi-Sheet Excel (14 Indikator / Maks 56) → PDF 5 Halaman A4 Presisi</p>
         </div>
       </div>
 
@@ -233,7 +233,10 @@
       <!-- Navigation Tabs (Hidden on Print) -->
       <div class="no-print bg-white border-b border-slate-200 px-3 flex items-center gap-1 overflow-x-auto flex-shrink-0 sticky top-0 z-10 lg:static">
         <button data-tab="preview" onclick="switchTab('preview')" class="tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 border-emerald-700 text-emerald-800 flex items-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Preview PDF (4 Hal.)
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Preview PDF (5 Hal.)
+        </button>
+        <button data-tab="halaman4" onclick="switchTab('halaman4')" class="tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-emerald-700 flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Penilaian 360 & Proporsi (Hal. 5)
         </button>
         <button data-tab="halaman4" onclick="switchTab('halaman4')" class="tab-btn px-3.5 py-2.5 text-xs font-semibold border-b-2 border-transparent text-slate-600 hover:text-emerald-700 flex items-center gap-1.5 whitespace-nowrap">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Penilaian 360 & Proporsi
@@ -259,7 +262,7 @@
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="px-5 py-4 bg-emerald-50 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 class="text-base font-bold text-emerald-900">Agregasi Penilaian 360 Derajat & Kehadiran (Halaman 4)</h2>
+                <h2 class="text-base font-bold text-emerald-900">Agregasi Penilaian 360 Derajat & Kehadiran (Halaman 5)</h2>
                 <p class="text-xs text-emerald-700 mt-0.5">Mengedit penilaian untuk: <span id="h4TeacherName" class="font-bold">-</span>. Anda dapat menambah/menghapus baris jenis penilaian & proporsi secara dinamis.</p>
               </div>
               <button onclick="addAssessmentRow()" class="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
@@ -1537,7 +1540,7 @@
 
           <div class="text-[10px] text-slate-400 flex justify-between border-t pt-2">
             <span>PKG ${s.schoolName} — Tahun ${s.year}</span>
-            <span>Halaman 2 dari 4</span>
+            <span>Halaman 2 dari 5</span>
           </div>
         </div>
       `;
@@ -1587,13 +1590,102 @@
 
           <div class="text-[10px] text-slate-400 flex justify-between border-t pt-2">
             <span>PKG ${s.schoolName} — Tahun ${s.year}</span>
-            <span>Halaman 3 dari 4</span>
+            <span>Halaman 3 dari 5</span>
           </div>
         </div>
       `;
 
-      // HALAMAN 4: FORMAT PENGHITUNGAN KOMPETENSI & PENILAIAN 360 DINAMIS (Penandatangan Tunggal)
-      const page4 = `
+      // HALAMAN 4: DAFTAR 14 INDIKATOR YANG DINILAI & NILAI YANG DIPEROLEH
+      const competencyMeta = {
+        Pedagogik: { count: 7 },
+        Kepribadian: { count: 3 },
+        Sosial: { count: 2 },
+        Profesional: { count: 2 }
+      };
+      const renderedGroups = new Set();
+
+      const page4Indicators = `
+        <div class="pdf-page flex flex-col justify-between border border-slate-200">
+          <div>
+            <div class="text-center border-b-2 border-emerald-800 pb-2.5 mb-4">
+              <div class="text-sm font-extrabold text-emerald-900 uppercase">RINCIAN HASIL PENILAIAN 14 INDIKATOR KOMPETENSI GURU</div>
+              <div class="text-[10.5px] font-semibold text-slate-700 mt-0.5">${s.schoolName} — Tahun ${s.year}</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-6 text-[10.5px] mb-4 border border-slate-200 rounded p-2.5 bg-slate-50/60">
+              <table>
+                <tr><td class="w-28 font-semibold">Nama Guru</td><td class="w-2">:</td><td class="font-bold">${t.name}</td></tr>
+                <tr><td class="font-semibold">NIP</td><td>:</td><td>${t.nip || '-'}</td></tr>
+              </table>
+              <table>
+                <tr><td class="w-28 font-semibold">Mata Pelajaran</td><td class="w-2">:</td><td>${t.mapel}</td></tr>
+                <tr><td class="font-semibold">Periode</td><td>:</td><td>${s.period}</td></tr>
+              </table>
+            </div>
+
+            <table class="pdf-table text-[10.5px] leading-snug">
+              <thead>
+                <tr>
+                  <th class="w-10">No</th>
+                  <th class="w-28">Kompetensi</th>
+                  <th class="text-left">Indikator</th>
+                  <th class="w-16">Skor Maks</th>
+                  <th class="w-20">Nilai Diperoleh</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${INDICATORS.map((ind, idx) => {
+                  const scoreVal = Number((t.scores || [])[idx]) || 0;
+                  let groupCell = '';
+                  if (!renderedGroups.has(ind.group)) {
+                    renderedGroups.add(ind.group);
+                    const rowspan = competencyMeta[ind.group]?.count || 1;
+                    groupCell = `<td rowspan="${rowspan}" class="text-center font-bold align-middle bg-slate-50/60 text-emerald-900">${ind.group}</td>`;
+                  }
+                  return `
+                    <tr>
+                      <td class="text-center font-semibold">${ind.no}</td>
+                      ${groupCell}
+                      <td>${ind.name}</td>
+                      <td class="text-center text-slate-500">4</td>
+                      <td class="text-center font-bold text-slate-900">${scoreVal}</td>
+                    </tr>
+                  `;
+                }).join('')}
+                <tr class="bg-slate-100 font-bold">
+                  <td colspan="3" class="text-right">Jumlah Skor Diperoleh</td>
+                  <td class="text-center">56</td>
+                  <td class="text-center text-emerald-900">${stats.total}</td>
+                </tr>
+                <tr class="bg-emerald-50 font-bold text-emerald-900">
+                  <td colspan="4" class="text-right">Nilai Konversi / NKG = (Jumlah Skor / 56) × 100</td>
+                  <td class="text-center">${fmtNum(stats.nkg)}</td>
+                </tr>
+                <tr class="bg-emerald-900 text-white font-bold">
+                  <td colspan="4" class="text-right">Predikat / Level Capaian</td>
+                  <td class="text-center">${stats.pred.label} (${stats.pred.code})</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="mt-4 p-2.5 rounded border border-slate-200 bg-slate-50 text-[9.5px] text-slate-600">
+              <b>Keterangan Skala Penilaian:</b>
+              1 = Belum tampak / Kurang &nbsp;|&nbsp;
+              2 = Cukup tampak / Sedang &nbsp;|&nbsp;
+              3 = Tampak / Baik &nbsp;|&nbsp;
+              4 = Sangat tampak / Amat Baik.
+            </div>
+          </div>
+
+          <div class="text-[10px] text-slate-400 flex justify-between border-t pt-2">
+            <span>PKG ${s.schoolName} — Tahun ${s.year}</span>
+            <span>Halaman 4 dari 5</span>
+          </div>
+        </div>
+      `;
+
+      // HALAMAN 5: FORMAT PENGHITUNGAN KOMPETENSI & PENILAIAN 360 DINAMIS (Penandatangan Tunggal)
+      const page5 = `
         <div class="pdf-page flex flex-col justify-between border border-slate-200">
           <div>
             <div class="text-center border-b-2 border-emerald-800 pb-2 mb-3">
@@ -1706,12 +1798,12 @@
 
           <div class="text-[10px] text-slate-400 flex justify-between border-t pt-2">
             <span>AGREGASI TINGKAT KOMPETENSI &amp; LEVEL — PENILAIAN 360 — INDEKS HADIR</span>
-            <span>Halaman 4 dari 4</span>
+            <span>Halaman 5 dari 5</span>
           </div>
         </div>
       `;
 
-      return page1 + page2 + page3 + page4;
+      return page1 + page2 + page3 + page4Indicators + page5;
     }
 
     function renderPreviewPdf() {
@@ -1743,7 +1835,7 @@
           return;
         }
         printArea.innerHTML = buildTeacherPdfPagesHtml(t);
-        title.textContent = 'Cetak PDF Guru (4 Halaman A4)';
+        title.textContent = 'Cetak PDF Guru (5 Halaman A4)';
         desc.innerHTML = `Dokumen siap untuk <b>${t.name}</b>.<br/>Pilih metode cetak di bawah ini:`;
       } else {
         if (state.teachers.length === 0) {
@@ -1752,7 +1844,7 @@
         }
         printArea.innerHTML = state.teachers.map(t => buildTeacherPdfPagesHtml(t)).join('');
         title.textContent = `Cetak Semua / Batch (${state.teachers.length} Guru)`;
-        desc.innerHTML = `Total <b>${state.teachers.length * 4} halaman A4</b> telah disiapkan dalam satu antrean.<br/>Pilih metode cetak atau unduh gabungan PDF:`;
+        desc.innerHTML = `Total <b>${state.teachers.length * 5} halaman A4</b> telah disiapkan dalam satu antrean.<br/>Pilih metode cetak atau unduh gabungan PDF:`;
       }
 
       modal.classList.remove('hidden');
